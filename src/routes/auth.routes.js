@@ -1,5 +1,9 @@
 import { Router } from "express";
-import { register } from "../controller/auth.controller.js";
+import {
+  register,
+  getUserDetails,
+  refreshToken,
+} from "../controller/auth.controller.js";
 
 const authRouter = Router();
 
@@ -9,5 +13,9 @@ const authRouter = Router();
 post : /api/auth/resgister
 */
 authRouter.post("/register", register);
+
+authRouter.get("/getUserDetails", getUserDetails);
+
+authRouter.get("/refreshToken", refreshToken);
 
 export default authRouter;
