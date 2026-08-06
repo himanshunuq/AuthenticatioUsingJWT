@@ -1,6 +1,7 @@
-import crypto from "crypto";
+import crypto, { setEngine } from "crypto";
 import userSchema from "../module/user.model.js";
 import jwt from "jsonwebtoken";
+import sessionModel from "../module/session.model.js";
 
 const SECRET_KEY =
   "0be6c4cf331d864e73127d3e5510f7fabc713a714da46ca3b682a2d8935cdf0a";
@@ -35,16 +36,35 @@ export async function register(req, res) {
     password: hashedPassword,
   });
 
-  // Generate JWT immediately for the new user
-  // const token = jwt.sign({ id: user._id }, SECRET_KEY, { expiresIn: "1d" });
-
-  const accessToken = jwt.sign({ id: user._id }, SECRET_KEY, {
-    expiresIn: "30m",
-  });
+  // First Step we create refresh token when user sigup
 
   const refreshToken = jwt.sign({ id: user._id }, SECRET_KEY, {
     expiresIn: "7d",
   });
+
+  // Second step we save refresh token into hash formate in seesion model as well with timestap
+
+  const refreshTokenHash = crypto
+    .createHash("sha256")
+    .update(refreshToken)
+    .digest("hex");
+
+  // create a session for the user
+
+  const session = await sessionModel.create({
+    user: user._id,
+    refreshTokenHash,
+    ip: req.ip,
+    userAgent: req.headers["user-agent"],
+  });
+
+  const accessToken = jwt.sign(
+    { id: user._id, sessionId: session._id },
+    SECRET_KEY,
+    {
+      expiresIn: "30m",
+    },
+  );
 
   res.cookie("refreshToken", refreshToken, {
     httpOnly: true,
@@ -83,6 +103,7 @@ export async function getUserDetails(req, res) {
   });
 }
 
+// Rotate Token
 export async function refreshToken(req, res) {
   const getrefreshToken = req.cookies.refreshToken;
 
@@ -94,6 +115,22 @@ export async function refreshToken(req, res) {
 
   // verify the exitting token
   const decodeToken = jwt.verify(getrefreshToken, SECRET_KEY);
+
+  const refreshTokenHas = crypto
+    .createHash("sha256")
+    .update(getrefreshToken)
+    .digest("hex");
+
+  const session = await sessionModel.findOne({
+    refreshTokenHash: refreshTokenHas,
+    revoked: false,
+  });
+
+  if (!session) {
+    return res.status(401).json({
+      message: "invalid refresh token",
+    });
+  }
 
   // generate New accessToken for fetch the resources
   const GenerateNewAccessToken = jwt.sign(
@@ -117,6 +154,16 @@ export async function refreshToken(req, res) {
     },
   );
 
+  // update new of fresh token in sessionModel also after generate new refresh Token
+
+  const newRefreshTokenHash = crypto
+    .createHash("sha256")
+    .update(GenerateNewRefreshToken)
+    .digest("hex");
+
+  session.refreshTokenHash = newRefreshTokenHash;
+  await session.save();
+
   // set the new refreshToken in Cookies
   res.cookie("refreshToken", GenerateNewRefreshToken, {
     httpOnly: true,
@@ -128,5 +175,141 @@ export async function refreshToken(req, res) {
   res.status(200).json({
     message: "New Access Token Generated",
     AccessToken: GenerateNewAccessToken,
+  });
+}
+
+export async function logout(req, res) {
+  const getrefreshToken = req.cookies.refreshToken;
+
+  if (!getrefreshToken) {
+    return res.status(400).json({
+      message: "refresh token not found",
+    });
+  }
+
+  const resfreshTokenHas = crypto
+    .createHash("sha256")
+    .update(getrefreshToken)
+    .digest("hex");
+
+  const session = await sessionModel.findOne({
+    refreshTokenHash: resfreshTokenHas,
+    revoked: false,
+  });
+
+  if (!session) {
+    return res.status(400).json({
+      message: "Invalid refresh Token",
+    });
+  }
+
+  session.revoked = true;
+  await session.save();
+
+  res.clearCookie("refreshToken");
+
+  res.status(200).json({
+    message: "Logged out successfully",
+  });
+}
+
+export async function logoutAllDevices(req, res) {
+  const getrefreshToken = req.cookies.refreshToken;
+
+  if (!getrefreshToken) {
+    return res.status(400).json({
+      message: "refresh token not found",
+    });
+  }
+
+  const decoded = jwt.verify(getrefreshToken, SECRET_KEY);
+  console.log("le all decoded ", decoded);
+  console.log(" le id dekha ", decoded.id);
+
+  const findAllSession = await sessionModel.updateMany(
+    {
+      user: decoded.id,
+      revoked: false,
+    },
+    {
+      revoked: true,
+    },
+  );
+
+  res.clearCookie("refreshToken");
+  res.status(200).json({
+    message: "logout from all devices",
+  });
+}
+
+export async function login(req, res) {
+  const { email, password } = req.body;
+
+  const user = await userSchema.findOne({ email });
+
+  if (!user) {
+    return res.status(401).json({
+      message: "invalid email and password",
+    });
+  }
+
+  const hashedPassword = crypto
+    .createHash("sha256")
+    .update(password)
+    .digest("hex");
+
+  const isPasswordValid = hashedPassword === user.password;
+  if (!isPasswordValid) {
+    return res.status(401).json({
+      message: "invalid email and password",
+    });
+  }
+
+  const resfreshToken = jwt.sign(
+    {
+      id: user._id,
+    },
+    SECRET_KEY,
+    {
+      expiresIn: "7d",
+    },
+  );
+
+  const resfreshTokenHash = crypto
+    .createHash("sha256")
+    .update(resfreshToken)
+    .digest("hex");
+
+  const session = await sessionModel.create({
+    user: user._id,
+    refreshTokenHash: resfreshTokenHash,
+    ip: req.ip,
+    userAgent: req.headers["user-agent"],
+  });
+
+  const accessToken = jwt.sign(
+    {
+      id: user._id,
+      session: session._id,
+    },
+    SECRET_KEY,
+    {
+      expiresIn: "30m",
+    },
+  );
+
+  res.cookie("refreshToken", resfreshToken, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "strict",
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  });
+
+  res.status(200).json({
+    message: "logged in successfully",
+    userDeatils: {
+      username: user.username,
+      useremail: user.email,
+    },
   });
 }
