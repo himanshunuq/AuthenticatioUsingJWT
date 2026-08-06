@@ -3,6 +3,9 @@ import {
   register,
   getUserDetails,
   refreshToken,
+  logout,
+  logoutAllDevices,
+  login,
 } from "../controller/auth.controller.js";
 
 const authRouter = Router();
@@ -17,5 +20,11 @@ authRouter.post("/register", register);
 authRouter.get("/getUserDetails", getUserDetails);
 
 authRouter.get("/refreshToken", refreshToken);
+
+authRouter.get("/logout", logout);
+
+authRouter.get("/logoutAllDevices", logoutAllDevices);
+
+authRouter.post("/login", login);
 
 export default authRouter;
