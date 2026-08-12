@@ -1,16 +1,8 @@
 import nodemailer from "nodemailer";
+import credentials from "../config/index.js";
 
 // transporter is kind of smtp server that handle the eamil communication
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    type: "OAuth2",
-    user: process.env.GOOGLE_USER,
-    clientId: process.env.GOOGLE_CLIENT_ID,
-    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-    refreshToken: process.env.GOOGLE_REFRESH_TOKEN,
-  },
-});
+const transporter = nodemailer.createTransport(credentials);
 
 // Verify the connection configuration
 transporter.verify((error, success) => {

@@ -99,6 +99,7 @@ export async function register(req, res) {
     user: {
       username: user.username,
       email: user.email,
+      verifyEmail: user.verifyed,
     },
 
     //accessToken: accessToken,
