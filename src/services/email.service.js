@@ -5,12 +5,10 @@ const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
     type: "OAuth2",
-    user: "himanshushekharjh@gmail.com",
-    clientId:
-      "***REMOVED***",
-    clientSecret: "***REMOVED***",
-    refreshToken:
-      "***REMOVED***",
+    user: process.env.GOOGLE_USER,
+    clientId: process.env.GOOGLE_CLIENT_ID,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    refreshToken: process.env.GOOGLE_REFRESH_TOKEN,
   },
 });
 
@@ -27,7 +25,7 @@ transporter.verify((error, success) => {
 export const sendEmail = async (to, subject, text, html) => {
   try {
     const info = await transporter.sendMail({
-      from: `"Your Name" <${"himanshushekharjh@gmail.com"}>`, // sender address
+      from: `"Your Name" <${process.env.GOOGLE_USER}>`, // sender address
       to, // list of receivers
       subject, // Subject line
       text, // plain text body
