@@ -5,6 +5,8 @@ import sessionModel from "../module/session.model.js";
 import { sendEmail } from "../services/email.service.js";
 import { generateOtp, getOtpHtml } from "../utils/utils.generateOtp.js";
 import otpModel from "../module/otp.model.js";
+import audioModel from "../module/audio.model.js";
+import { uploadbuffer } from "../services/storage.service.js";
 
 const SECRET_KEY =
   "0be6c4cf331d864e73127d3e5510f7fabc713a714da46ca3b682a2d8935cdf0a";
@@ -373,4 +375,34 @@ export async function verifyEmail(req, res) {
     message: "email verified Successfully",
     user,
   });
+}
+
+export async function upload(req, res) {
+  try {
+    const buffer = req.files.sampleFile.data;
+    const getSongfilename = req.files.sampleFile.name;
+
+    const getAndUpload = await uploadbuffer(buffer);
+    console.log(getAndUpload);
+
+    const saveInMode = await audioModel.create({
+      audio: getAndUpload.url,
+      audioFileName: getSongfilename,
+    });
+    return res.status(200).json({ message: "Files received", saveInMode });
+  } catch (err) {
+    console.error("Upload handler error:", err);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+}
+
+export async function getAudioSong(req, res) {
+  try {
+    const getAudioFromServer = await audioModel.find();
+
+    return res.status(200).json({
+      aduioCollection: "success",
+      getAudioFromServer,
+    });
+  } catch (error) {}
 }

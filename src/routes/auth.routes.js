@@ -7,6 +7,8 @@ import {
   logoutAllDevices,
   login,
   verifyEmail,
+  upload,
+  getAudioSong,
 } from "../controller/auth.controller.js";
 
 const authRouter = Router();
@@ -29,5 +31,9 @@ authRouter.get("/logoutAllDevices", logoutAllDevices);
 authRouter.post("/login", login);
 
 authRouter.get("/verifyEmail", verifyEmail);
+
+authRouter.post("/upload", upload);
+
+authRouter.get("/getAudioSong", getAudioSong);
 
 export default authRouter;
