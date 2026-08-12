@@ -6,6 +6,7 @@ import {
   logout,
   logoutAllDevices,
   login,
+  verifyEmail,
 } from "../controller/auth.controller.js";
 
 const authRouter = Router();
@@ -26,5 +27,7 @@ authRouter.get("/logout", logout);
 authRouter.get("/logoutAllDevices", logoutAllDevices);
 
 authRouter.post("/login", login);
+
+authRouter.get("/verifyEmail", verifyEmail);
 
 export default authRouter;
