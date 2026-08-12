@@ -17,7 +17,7 @@ transporter.verify((error, success) => {
 export const sendEmail = async (to, subject, text, html) => {
   try {
     const info = await transporter.sendMail({
-      from: `"Your Name" <${process.env.GOOGLE_USER}>`, // sender address
+      from: `"Himanshu Pvt Ltd " <${process.env.GOOGLE_USER}>`, // sender address
       to, // list of receivers
       subject, // Subject line
       text, // plain text body
