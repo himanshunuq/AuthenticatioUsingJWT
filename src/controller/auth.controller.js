@@ -52,12 +52,16 @@ export async function register(req, res) {
     otpHash,
   });
 
-  await sendEmail(
-    email,
-    "OTP verification",
-    `Your OTP code is ${otp}`,
-    htmlLayout,
-  );
+  try {
+    await sendEmail(
+      email,
+      "OTP verification",
+      `Your OTP code is ${otp}`,
+      htmlLayout,
+    );
+  } catch (error) {
+    console.error("OTP email send failed:", error.message);
+  }
 
   // // First Step we create refresh token when user sigup
 
