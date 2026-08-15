@@ -345,6 +345,7 @@ export async function login(req, res) {
       username: user.username,
       useremail: user.email,
       accessToken,
+      resfreshToken,
     },
   });
 }
